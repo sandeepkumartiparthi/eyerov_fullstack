@@ -13,14 +13,14 @@ The WebSocket server shares the same HTTP server on `/ws`, so API requests, stat
 ## Features
 
 - Authentication with email/password (sign in and account creation with password confirmation) and Google OAuth via Supabase Auth
-- Predefined underwater robotics equipment and types (`ROV`, `Sensor`, `Sonar`, `Camera`, `Tether`, `Power`, `Tooling`), plus custom type entry
+- Predefined underwater robotics equipment (17 items) and types (`ROV`, `Sensor`, `Sonar`, `Camera`, `Lighting`, `Tether`, `Power`, `Tooling`, `Navigation`, `Telemetry`, `Control`), plus custom type entry
 - Add, edit, delete, search, and filter equipment by status (`Available`, `Deployed`, `Maintenance`, `Offline`) or type
-- 1-click inline status changes in the inventory table
+- 1-click inline status changes with immediate timestamp updates
 - Real-time multi-tab synchronization over WebSockets (`/ws`) with an activity audit log (`equipment_logs`)
 
 ## Supabase Setup
 
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor to create `public.equipment`, `public.equipment_logs`, RLS policies, role grants, and initial equipment rows.
+1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor (safe to re-run; creates `public.equipment`, `public.equipment_logs`, RLS policies, role grants, and missing predefined items).
 2. Copy `server/.env.example` to `server/.env` and set `SUPABASE_URL` and `SUPABASE_ANON_KEY` (and optionally `SUPABASE_SERVICE_ROLE_KEY`).
 3. In the Supabase Dashboard under Authentication -> Sign In / Providers:
    - Keep Email enabled (disable Confirm email if you want instant sign-up without SMTP confirmation emails).
@@ -69,6 +69,14 @@ docker compose up --build
 ```
 
 The container serves the built React app, REST API, and WebSockets on port `4000` with SQLite data persisted in the `equipment_data` volume (or pass Supabase env vars in `docker-compose.yml`).
+
+## Render Deployment
+
+`render.yaml` is included for deploying as a Docker web service on Render:
+
+1. Create a Blueprint from this repository in Render and set `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+2. Add your deployed Render URL to Supabase Authentication -> URL Configuration -> Redirect URLs for Google OAuth.
+3. Point an external uptime monitor (such as UptimeRobot) at `/api/health` every 5 minutes to prevent free-tier spin-down.
 
 ## CI/CD
 
