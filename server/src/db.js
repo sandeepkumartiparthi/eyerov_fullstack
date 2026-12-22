@@ -67,12 +67,21 @@ function seedEquipment(db) {
   const initialItems = [
     ['EyeROV TUNA-01', 'ROV', 'Deployed'],
     ['EyeROV TUNA-02', 'ROV', 'Available'],
+    ['EyeROV TUNA-Mini', 'ROV', 'Available'],
     ['Waterlinked DVL A50', 'Sensor', 'Deployed'],
+    ['Valeport MiniIPS2 Depth Sensor', 'Sensor', 'Available'],
     ['Blueprint Oculus M750d', 'Sonar', 'Available'],
+    ['Tritech Micron Scanning Sonar', 'Sonar', 'Maintenance'],
     ['Subsea Low-Light Cam 4K', 'Camera', 'Deployed'],
+    ['Lumen Subsea LED Array 10K', 'Lighting', 'Available'],
     ['Kevlar Tether Reel 300m', 'Tether', 'Maintenance'],
+    ['Fiber Optic Umbilical 500m', 'Tether', 'Available'],
     ['Topside Power Unit 48V', 'Power', 'Available'],
-    ['5-Function Grabber Arm', 'Tooling', 'Offline']
+    ['Subsea Li-Ion Battery Pod', 'Power', 'Deployed'],
+    ['5-Function Grabber Arm', 'Tooling', 'Offline'],
+    ['Waterlinked UBL Positioning', 'Navigation', 'Deployed'],
+    ['Topside Pilot Console MK3', 'Control', 'Available'],
+    ['Subsea Ethernet Telemetry Mux', 'Telemetry', 'Available']
   ];
 
   const tx = db.transaction(() => {

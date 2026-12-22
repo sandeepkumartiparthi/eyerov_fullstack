@@ -14,12 +14,21 @@ class HttpError extends Error {
 const PREDEFINED_EQUIPMENT = [
   { name: 'EyeROV TUNA-01', type: 'ROV', status: 'Deployed' },
   { name: 'EyeROV TUNA-02', type: 'ROV', status: 'Available' },
+  { name: 'EyeROV TUNA-Mini', type: 'ROV', status: 'Available' },
   { name: 'Waterlinked DVL A50', type: 'Sensor', status: 'Deployed' },
+  { name: 'Valeport MiniIPS2 Depth Sensor', type: 'Sensor', status: 'Available' },
   { name: 'Blueprint Oculus M750d', type: 'Sonar', status: 'Available' },
+  { name: 'Tritech Micron Scanning Sonar', type: 'Sonar', status: 'Maintenance' },
   { name: 'Subsea Low-Light Cam 4K', type: 'Camera', status: 'Deployed' },
+  { name: 'Lumen Subsea LED Array 10K', type: 'Lighting', status: 'Available' },
   { name: 'Kevlar Tether Reel 300m', type: 'Tether', status: 'Maintenance' },
+  { name: 'Fiber Optic Umbilical 500m', type: 'Tether', status: 'Available' },
   { name: 'Topside Power Unit 48V', type: 'Power', status: 'Available' },
-  { name: '5-Function Grabber Arm', type: 'Tooling', status: 'Offline' }
+  { name: 'Subsea Li-Ion Battery Pod', type: 'Power', status: 'Deployed' },
+  { name: '5-Function Grabber Arm', type: 'Tooling', status: 'Offline' },
+  { name: 'Waterlinked UBL Positioning', type: 'Navigation', status: 'Deployed' },
+  { name: 'Topside Pilot Console MK3', type: 'Control', status: 'Available' },
+  { name: 'Subsea Ethernet Telemetry Mux', type: 'Telemetry', status: 'Available' }
 ];
 
 function createSupabaseStore() {

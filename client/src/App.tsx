@@ -135,6 +135,24 @@ export function App() {
   }, [token]);
 
   useEffect(() => {
+    if (appConfig.authMode !== 'supabase') return;
+    const supabase = getBrowserSupabase(appConfig.supabaseUrl, appConfig.supabaseAnonKey);
+    if (!supabase) return;
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextToken = session?.access_token ?? null;
+      if (nextToken && nextToken !== getStoredToken()) {
+        setStoredToken(nextToken);
+        setToken(nextToken);
+      }
+    });
+
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, [appConfig]);
+
+  useEffect(() => {
     if (!user) return;
     let cancelled = false;
     setLoadingData(true);
@@ -241,16 +259,25 @@ export function App() {
     status: EquipmentStatus;
   }) {
     if (editingItem) {
-      await updateEquipment(editingItem.id, payload);
+      const { item } = await updateEquipment(editingItem.id, payload);
+      setItems((prev) =>
+        sortEquipment(prev.map((x) => (x.id === item.id ? item : x)))
+      );
     } else {
-      await createEquipment(payload);
+      const { item } = await createEquipment(payload);
+      setItems((prev) =>
+        prev.some((x) => x.id === item.id) ? prev : sortEquipment([item, ...prev])
+      );
     }
   }
 
   async function handleQuickStatusChange(id: number, nextStatus: EquipmentStatus) {
     setErrorBanner(null);
     try {
-      await updateEquipmentStatus(id, nextStatus);
+      const { item } = await updateEquipmentStatus(id, nextStatus);
+      setItems((prev) =>
+        sortEquipment(prev.map((x) => (x.id === item.id ? item : x)))
+      );
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Could not update status');
     }
@@ -260,6 +287,7 @@ export function App() {
     setErrorBanner(null);
     try {
       await deleteEquipment(id);
+      setItems((prev) => prev.filter((x) => x.id !== id));
       setPendingDeleteId(null);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Could not delete equipment');

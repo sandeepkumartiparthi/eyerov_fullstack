@@ -12,13 +12,17 @@ export const EQUIPMENT_TYPES = [
   'Sensor',
   'Sonar',
   'Camera',
+  'Lighting',
   'Tether',
   'Power',
-  'Tooling'
+  'Tooling',
+  'Navigation',
+  'Telemetry',
+  'Control'
 ] as const;
 
 export interface User {
-  id: number;
+  id: number | string;
   username: string;
   role: string;
 }
