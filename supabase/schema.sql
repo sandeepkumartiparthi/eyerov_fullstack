@@ -62,3 +62,22 @@ create policy "Authenticated users can insert logs"
   on public.equipment_logs for insert
   to authenticated
   with check (true);
+
+insert into public.equipment (name, type, status, updated_by)
+select v.name, v.type, v.status, 'system'
+from (values
+  ('EyeROV TUNA-01', 'ROV', 'Deployed'),
+  ('EyeROV TUNA-02', 'ROV', 'Available'),
+  ('Waterlinked DVL A50', 'Sensor', 'Deployed'),
+  ('Blueprint Oculus M750d', 'Sonar', 'Available'),
+  ('Subsea Low-Light Cam 4K', 'Camera', 'Deployed'),
+  ('Kevlar Tether Reel 300m', 'Tether', 'Maintenance'),
+  ('Topside Power Unit 48V', 'Power', 'Available'),
+  ('5-Function Grabber Arm', 'Tooling', 'Offline')
+) as v(name, type, status)
+where not exists (select 1 from public.equipment);
+
+insert into public.equipment_logs (equipment_id, equipment_name, action, from_status, to_status, actor)
+select e.id, e.name, 'created', null, e.status, 'system'
+from public.equipment e
+where not exists (select 1 from public.equipment_logs);

@@ -49,5 +49,38 @@ export function openDatabase(dbPath = config.dbPath) {
     CREATE INDEX IF NOT EXISTS idx_logs_created_at ON equipment_logs(created_at DESC);
   `);
 
+  seedEquipment(db);
   return db;
+}
+
+function seedEquipment(db) {
+  const itemCount = db.prepare('SELECT COUNT(*) AS count FROM equipment').get().count;
+  if (itemCount > 0) return;
+
+  const insertItem = db.prepare(
+    'INSERT INTO equipment (name, type, status, updated_by) VALUES (?, ?, ?, ?)'
+  );
+  const insertLog = db.prepare(
+    'INSERT INTO equipment_logs (equipment_id, equipment_name, action, from_status, to_status, actor) VALUES (?, ?, ?, ?, ?, ?)'
+  );
+
+  const initialItems = [
+    ['EyeROV TUNA-01', 'ROV', 'Deployed'],
+    ['EyeROV TUNA-02', 'ROV', 'Available'],
+    ['Waterlinked DVL A50', 'Sensor', 'Deployed'],
+    ['Blueprint Oculus M750d', 'Sonar', 'Available'],
+    ['Subsea Low-Light Cam 4K', 'Camera', 'Deployed'],
+    ['Kevlar Tether Reel 300m', 'Tether', 'Maintenance'],
+    ['Topside Power Unit 48V', 'Power', 'Available'],
+    ['5-Function Grabber Arm', 'Tooling', 'Offline']
+  ];
+
+  const tx = db.transaction(() => {
+    for (const [name, type, status] of initialItems) {
+      const result = insertItem.run(name, type, status, 'system');
+      insertLog.run(result.lastInsertRowid, name, 'created', null, status, 'system');
+    }
+  });
+
+  tx();
 }

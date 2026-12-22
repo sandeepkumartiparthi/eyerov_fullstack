@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import {
   EQUIPMENT_STATUSES,
+  EQUIPMENT_TYPES,
   type EquipmentItem,
   type EquipmentStatus
 } from '../types';
@@ -51,6 +52,8 @@ export function EquipmentFormModal({
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const suggestedTypes = Array.from(new Set([...EQUIPMENT_TYPES, ...existingTypes])).sort();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -125,7 +128,7 @@ export function EquipmentFormModal({
                 required
               />
               <datalist id="equipment-types-list">
-                {existingTypes.map((itemType) => (
+                {suggestedTypes.map((itemType) => (
                   <option key={itemType} value={itemType} />
                 ))}
               </datalist>
