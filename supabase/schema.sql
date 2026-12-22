@@ -32,32 +32,38 @@ grant usage, select on all sequences in schema public to authenticated;
 alter table public.equipment enable row level security;
 alter table public.equipment_logs enable row level security;
 
+drop policy if exists "Authenticated users can read equipment" on public.equipment;
 create policy "Authenticated users can read equipment"
   on public.equipment for select
   to authenticated
   using (true);
 
+drop policy if exists "Authenticated users can insert equipment" on public.equipment;
 create policy "Authenticated users can insert equipment"
   on public.equipment for insert
   to authenticated
   with check (true);
 
+drop policy if exists "Authenticated users can update equipment" on public.equipment;
 create policy "Authenticated users can update equipment"
   on public.equipment for update
   to authenticated
   using (true)
   with check (true);
 
+drop policy if exists "Authenticated users can delete equipment" on public.equipment;
 create policy "Authenticated users can delete equipment"
   on public.equipment for delete
   to authenticated
   using (true);
 
+drop policy if exists "Authenticated users can read logs" on public.equipment_logs;
 create policy "Authenticated users can read logs"
   on public.equipment_logs for select
   to authenticated
   using (true);
 
+drop policy if exists "Authenticated users can insert logs" on public.equipment_logs;
 create policy "Authenticated users can insert logs"
   on public.equipment_logs for insert
   to authenticated
@@ -84,9 +90,13 @@ from (values
   ('Topside Pilot Console MK3', 'Control', 'Available'),
   ('Subsea Ethernet Telemetry Mux', 'Telemetry', 'Available')
 ) as v(name, type, status)
-where not exists (select 1 from public.equipment);
+where not exists (
+  select 1 from public.equipment e where e.name = v.name
+);
 
 insert into public.equipment_logs (equipment_id, equipment_name, action, from_status, to_status, actor)
 select e.id, e.name, 'created', null, e.status, 'system'
 from public.equipment e
-where not exists (select 1 from public.equipment_logs);
+where not exists (
+  select 1 from public.equipment_logs l where l.equipment_id = e.id
+);
