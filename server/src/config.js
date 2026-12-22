@@ -10,7 +10,7 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || 'eyerov-dev-secret-change-in-prod',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   dbPath: process.env.DB_PATH || path.join(rootDir, 'data', 'equipment.db'),
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  clientOrigin: process.env.CLIENT_ORIGIN || '*',
   publicDir: process.env.PUBLIC_DIR || path.join(rootDir, 'public'),
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',

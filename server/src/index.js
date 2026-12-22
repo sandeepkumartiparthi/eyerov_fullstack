@@ -12,9 +12,7 @@ const app = createApp({ store, broadcast });
 server.on('request', app);
 
 server.listen(config.port, () => {
-  console.log(
-    `Equipment Tracker API + WS (${store.authMode}) listening on http://localhost:${config.port}`
-  );
+  console.log(`Equipment Tracker API + WS (${store.authMode}) listening on port ${config.port}`);
 });
 
 function shutdown() {

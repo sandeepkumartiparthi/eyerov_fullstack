@@ -9,9 +9,14 @@ import { createEquipmentRouter } from './routes/equipment.js';
 export function createApp({ store, broadcast }) {
   const app = express();
 
+  const allowedOrigins = config.clientOrigin
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: config.clientOrigin === '*' ? true : [config.clientOrigin, 'http://127.0.0.1:5173']
+      origin: config.clientOrigin === '*' || allowedOrigins.length === 0 ? true : allowedOrigins
     })
   );
   app.use(express.json({ limit: '256kb' }));

@@ -4,8 +4,10 @@ export function attachWebSocketHub(httpServer, store) {
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
   wss.on('connection', async (socket, req) => {
-    const requestUrl = new URL(req.url || '/ws', 'http://localhost');
-    const token = requestUrl.searchParams.get('token');
+    const rawUrl = req.url || '';
+    const queryIndex = rawUrl.indexOf('?');
+    const params = new URLSearchParams(queryIndex >= 0 ? rawUrl.slice(queryIndex + 1) : '');
+    const token = params.get('token');
 
     if (token) {
       try {
