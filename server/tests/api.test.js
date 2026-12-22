@@ -2,22 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { WebSocket } from 'ws';
-import { openDatabase } from '../src/db.js';
+import { createStore } from '../src/store.js';
 import { attachWebSocketHub } from '../src/ws.js';
 import { createApp } from '../src/app.js';
 
 function startTestServer() {
-  const db = openDatabase(':memory:');
+  const store = createStore({ dbPath: ':memory:', forceLocal: true });
   const server = http.createServer();
-  const { wss, broadcast } = attachWebSocketHub(server);
-  const app = createApp({ db, broadcast });
+  const { wss, broadcast } = attachWebSocketHub(server, store);
+  const app = createApp({ store, broadcast });
   server.on('request', app);
 
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
       resolve({
-        db,
+        store,
         server,
         wss,
         baseUrl: `http://127.0.0.1:${port}`,
@@ -39,19 +39,25 @@ function connectWs(url) {
   });
 }
 
-test('health endpoint and unknown API routes', async (t) => {
+test('health endpoint, config endpoint, and unknown API routes', async (t) => {
   const ctx = await startTestServer();
   t.after(() => {
     ctx.wss.close();
     ctx.server.close();
-    ctx.db.close();
+    ctx.store.close();
   });
 
   const health = await fetch(`${ctx.baseUrl}/api/health`);
   assert.equal(health.status, 200);
   const healthBody = await health.json();
   assert.equal(healthBody.status, 'ok');
+  assert.equal(healthBody.authMode, 'local');
   assert.ok(healthBody.timestamp);
+
+  const cfg = await fetch(`${ctx.baseUrl}/api/config`);
+  assert.equal(cfg.status, 200);
+  const cfgBody = await cfg.json();
+  assert.equal(cfgBody.authMode, 'local');
 
   const missing = await fetch(`${ctx.baseUrl}/api/does-not-exist`);
   assert.equal(missing.status, 404);
@@ -62,7 +68,7 @@ test('authentication flows: login, register, duplicate, invalid credentials, and
   t.after(() => {
     ctx.wss.close();
     ctx.server.close();
-    ctx.db.close();
+    ctx.store.close();
   });
 
   const unauth = await fetch(`${ctx.baseUrl}/api/equipment`);
@@ -131,7 +137,7 @@ test('equipment validation, filtering, error cases, and audit logs', async (t) =
   t.after(() => {
     ctx.wss.close();
     ctx.server.close();
-    ctx.db.close();
+    ctx.store.close();
   });
 
   const loginRes = await fetch(`${ctx.baseUrl}/api/auth/login`, {
@@ -198,9 +204,10 @@ test('equipment validation, filtering, error cases, and audit logs', async (t) =
   assert.equal(createRes.status, 201);
   const { item: created } = await createRes.json();
 
-  const searchRes = await fetch(`${ctx.baseUrl}/api/equipment?search=PA500&status=Available&type=Sensor`, {
-    headers
-  });
+  const searchRes = await fetch(
+    `${ctx.baseUrl}/api/equipment?search=PA500&status=Available&type=Sensor`,
+    { headers }
+  );
   assert.equal(searchRes.status, 200);
   const searchData = await searchRes.json();
   assert.equal(searchData.items.length, 1);
@@ -234,7 +241,7 @@ test('multi-tab WebSocket consistency and invalid WS token rejection', async (t)
   t.after(() => {
     ctx.wss.close();
     ctx.server.close();
-    ctx.db.close();
+    ctx.store.close();
   });
 
   const loginRes = await fetch(`${ctx.baseUrl}/api/auth/login`, {

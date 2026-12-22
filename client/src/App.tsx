@@ -13,6 +13,7 @@ import {
 import {
   createEquipment,
   deleteEquipment,
+  fetchConfig,
   fetchEquipment,
   fetchLogs,
   fetchMe,
@@ -51,9 +52,10 @@ function statusClassName(status: EquipmentStatus): string {
 }
 
 export function App() {
+  const [authMode, setAuthMode] = useState<'supabase' | 'local'>('local');
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [user, setUser] = useState<User | null>(null);
-  const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(getStoredToken()));
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
 
   const [items, setItems] = useState<EquipmentItem[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -69,24 +71,30 @@ export function App() {
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setAuthChecking(false);
-      setUser(null);
-      return;
-    }
-
     let cancelled = false;
     setAuthChecking(true);
-    fetchMe()
-      .then((res) => {
-        if (!cancelled) setUser(res.user);
+
+    fetchConfig()
+      .then((cfg) => {
+        if (!cancelled) setAuthMode(cfg.authMode);
       })
-      .catch(() => {
-        if (!cancelled) {
-          setStoredToken(null);
-          setToken(null);
-          setUser(null);
+      .catch(() => {})
+      .then(() => {
+        if (!token) {
+          if (!cancelled) setUser(null);
+          return;
         }
+        return fetchMe()
+          .then((res) => {
+            if (!cancelled) setUser(res.user);
+          })
+          .catch(() => {
+            if (!cancelled) {
+              setStoredToken(null);
+              setToken(null);
+              setUser(null);
+            }
+          });
       })
       .finally(() => {
         if (!cancelled) setAuthChecking(false);
@@ -236,6 +244,7 @@ export function App() {
   if (!user) {
     return (
       <LoginView
+        authMode={authMode}
         onAuthenticated={(authedUser, nextToken) => {
           setUser(authedUser);
           setToken(nextToken);

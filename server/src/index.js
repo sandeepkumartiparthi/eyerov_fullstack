@@ -1,23 +1,25 @@
 import http from 'node:http';
 import { config } from './config.js';
-import { openDatabase } from './db.js';
+import { createStore } from './store.js';
 import { attachWebSocketHub } from './ws.js';
 import { createApp } from './app.js';
 
-const db = openDatabase();
+const store = createStore();
 const server = http.createServer();
-const { broadcast } = attachWebSocketHub(server);
-const app = createApp({ db, broadcast });
+const { broadcast } = attachWebSocketHub(server, store);
+const app = createApp({ store, broadcast });
 
 server.on('request', app);
 
 server.listen(config.port, () => {
-  console.log(`Equipment Tracker API + WS listening on http://localhost:${config.port}`);
+  console.log(
+    `Equipment Tracker API + WS (${store.authMode}) listening on http://localhost:${config.port}`
+  );
 });
 
 function shutdown() {
   server.close(() => {
-    db.close();
+    store.close();
     process.exit(0);
   });
 }

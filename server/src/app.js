@@ -6,7 +6,7 @@ import { config } from './config.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createEquipmentRouter } from './routes/equipment.js';
 
-export function createApp({ db, broadcast }) {
+export function createApp({ store, broadcast }) {
   const app = express();
 
   app.use(
@@ -17,11 +17,19 @@ export function createApp({ db, broadcast }) {
   app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    res.json({
+      status: 'ok',
+      authMode: store.authMode,
+      timestamp: new Date().toISOString()
+    });
   });
 
-  app.use('/api/auth', createAuthRouter(db));
-  app.use('/api/equipment', createEquipmentRouter(db, broadcast));
+  app.get('/api/config', (_req, res) => {
+    res.json({ authMode: store.authMode });
+  });
+
+  app.use('/api/auth', createAuthRouter(store));
+  app.use('/api/equipment', createEquipmentRouter(store, broadcast));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Endpoint not found' });

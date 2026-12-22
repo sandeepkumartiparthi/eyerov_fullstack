@@ -1,18 +1,27 @@
-import { useState, type FormEvent } from 'react';
-import { Anchor, ArrowRight, Lock, User as UserIcon } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Anchor, ArrowRight, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { login, register, setStoredToken } from '../api';
 import type { User } from '../types';
 
 interface LoginViewProps {
+  authMode: 'supabase' | 'local';
   onAuthenticated: (user: User, token: string) => void;
 }
 
-export function LoginView({ onAuthenticated }: LoginViewProps) {
+export function LoginView({ authMode, onAuthenticated }: LoginViewProps) {
+  const isSupabase = authMode === 'supabase';
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [username, setUsername] = useState('operator');
-  const [password, setPassword] = useState('eyerov2026');
+  const [username, setUsername] = useState(() => (isSupabase ? '' : 'operator'));
+  const [password, setPassword] = useState(() => (isSupabase ? '' : 'eyerov2026'));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isSupabase) {
+      setUsername('');
+      setPassword('');
+    }
+  }, [isSupabase]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -71,21 +80,21 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
               setError(null);
             }}
           >
-            Create operator
+            {isSupabase ? 'Create account' : 'Create operator'}
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field">
-            <span>Operator username</span>
+            <span>{isSupabase ? 'Email address' : 'Operator username'}</span>
             <div className="input-wrap">
-              <UserIcon size={16} />
+              {isSupabase ? <Mail size={16} /> : <UserIcon size={16} />}
               <input
-                type="text"
+                type={isSupabase ? 'email' : 'text'}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="operator"
-                autoComplete="username"
+                placeholder={isSupabase ? 'operator@company.com' : 'operator'}
+                autoComplete={isSupabase ? 'email' : 'username'}
                 required
               />
             </div>
@@ -101,6 +110,7 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                minLength={6}
                 required
               />
             </div>
@@ -113,14 +123,20 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
           )}
 
           <button type="submit" className="btn-primary btn-full" disabled={submitting}>
-            <span>{submitting ? 'Authenticating...' : mode === 'login' ? 'Enter Console' : 'Register & Enter'}</span>
+            <span>
+              {submitting
+                ? 'Authenticating...'
+                : mode === 'login'
+                  ? 'Enter Console'
+                  : 'Register & Enter'}
+            </span>
             <ArrowRight size={16} />
           </button>
         </form>
 
-        {mode === 'login' && (
+        {!isSupabase && mode === 'login' && (
           <p className="auth-hint">
-            Default operator credentials: <code>operator</code> / <code>eyerov2026</code>
+            Default local operator: <code>operator</code> / <code>eyerov2026</code>
           </p>
         )}
       </div>

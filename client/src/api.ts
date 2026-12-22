@@ -35,6 +35,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+export function fetchConfig() {
+  return request<{ authMode: 'supabase' | 'local' }>('/api/config');
+}
+
 export function login(username: string, password: string) {
   return request<{ token: string; user: User }>('/api/auth/login', {
     method: 'POST',

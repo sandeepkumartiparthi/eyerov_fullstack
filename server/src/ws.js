@@ -1,16 +1,15 @@
 import { WebSocket, WebSocketServer } from 'ws';
-import { verifyToken } from './middleware/auth.js';
 
-export function attachWebSocketHub(httpServer) {
+export function attachWebSocketHub(httpServer, store) {
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
-  wss.on('connection', (socket, req) => {
+  wss.on('connection', async (socket, req) => {
     const requestUrl = new URL(req.url || '/ws', 'http://localhost');
     const token = requestUrl.searchParams.get('token');
 
     if (token) {
       try {
-        socket.user = verifyToken(token);
+        socket.user = await store.verifyToken(token);
       } catch {
         socket.close(4001, 'Invalid session token');
         return;
@@ -22,12 +21,14 @@ export function attachWebSocketHub(httpServer) {
       socket.isAlive = true;
     });
 
-    socket.send(
-      JSON.stringify({
-        event: 'ws:connected',
-        payload: { connectedClients: wss.clients.size }
-      })
-    );
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(
+        JSON.stringify({
+          event: 'ws:connected',
+          payload: { connectedClients: wss.clients.size }
+        })
+      );
+    }
   });
 
   const heartbeat = setInterval(() => {

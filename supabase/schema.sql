@@ -1,0 +1,59 @@
+create table if not exists public.equipment (
+  id bigint generated always as identity primary key,
+  name text not null,
+  type text not null,
+  status text not null check (status in ('Available', 'Deployed', 'Maintenance', 'Offline')),
+  updated_by text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.equipment_logs (
+  id bigint generated always as identity primary key,
+  equipment_id bigint,
+  equipment_name text not null,
+  action text not null,
+  from_status text,
+  to_status text,
+  actor text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_equipment_status on public.equipment(status);
+create index if not exists idx_equipment_type on public.equipment(type);
+create index if not exists idx_equipment_logs_created_at on public.equipment_logs(created_at desc);
+
+alter table public.equipment enable row level security;
+alter table public.equipment_logs enable row level security;
+
+create policy "Authenticated users can read equipment"
+  on public.equipment for select
+  to authenticated
+  using (true);
+
+create policy "Authenticated users can insert equipment"
+  on public.equipment for insert
+  to authenticated
+  with check (true);
+
+create policy "Authenticated users can update equipment"
+  on public.equipment for update
+  to authenticated
+  using (true)
+  with check (true);
+
+create policy "Authenticated users can delete equipment"
+  on public.equipment for delete
+  to authenticated
+  using (true);
+
+create policy "Authenticated users can read logs"
+  on public.equipment_logs for select
+  to authenticated
+  using (true);
+
+create policy "Authenticated users can insert logs"
+  on public.equipment_logs for insert
+  to authenticated
+  with check (true);

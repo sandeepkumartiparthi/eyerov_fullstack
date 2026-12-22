@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,5 +11,8 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   dbPath: process.env.DB_PATH || path.join(rootDir, 'data', 'equipment.db'),
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  publicDir: process.env.PUBLIC_DIR || path.join(rootDir, 'public')
+  publicDir: process.env.PUBLIC_DIR || path.join(rootDir, 'public'),
+  supabaseUrl: process.env.SUPABASE_URL || '',
+  supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 };
