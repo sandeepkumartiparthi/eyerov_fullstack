@@ -47,6 +47,15 @@ function formatTimestamp(raw: string): string {
   });
 }
 
+function sortEquipment(list: EquipmentItem[]): EquipmentItem[] {
+  return [...list].sort((a, b) => {
+    const timeA = Date.parse(a.updated_at.includes('T') ? a.updated_at : `${a.updated_at.replace(' ', 'T')}Z`) || 0;
+    const timeB = Date.parse(b.updated_at.includes('T') ? b.updated_at : `${b.updated_at.replace(' ', 'T')}Z`) || 0;
+    if (timeB !== timeA) return timeB - timeA;
+    return b.id - a.id;
+  });
+}
+
 function statusClassName(status: EquipmentStatus): string {
   return `status-badge status-${status.toLowerCase()}`;
 }
@@ -114,7 +123,7 @@ export function App() {
     Promise.all([fetchEquipment(), fetchLogs(30)])
       .then(([eqRes, logRes]) => {
         if (cancelled) return;
-        setItems(eqRes.items);
+        setItems(sortEquipment(eqRes.items));
         setLogs(logRes.logs);
       })
       .catch((err) => {
@@ -136,7 +145,7 @@ export function App() {
       const { item, log } = event.payload;
       setItems((prev) => {
         if (prev.some((x) => x.id === item.id)) return prev;
-        return [item, ...prev];
+        return sortEquipment([item, ...prev]);
       });
       if (log) {
         setLogs((prev) => [log, ...prev.filter((l) => l.id !== log.id)].slice(0, 30));
@@ -149,7 +158,7 @@ export function App() {
       setItems((prev) => {
         const exists = prev.some((x) => x.id === item.id);
         const next = exists ? prev.map((x) => (x.id === item.id ? item : x)) : [item, ...prev];
-        return next;
+        return sortEquipment(next);
       });
       if (log) {
         setLogs((prev) => [log, ...prev.filter((l) => l.id !== log.id)].slice(0, 30));
@@ -510,6 +519,7 @@ export function App() {
       <EquipmentFormModal
         open={modalOpen}
         editingItem={editingItem}
+        existingTypes={availableTypes.filter((t) => t !== 'All')}
         onClose={() => {
           setModalOpen(false);
           setEditingItem(null);

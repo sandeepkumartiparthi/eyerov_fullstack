@@ -140,12 +140,13 @@ test('equipment validation, filtering, error cases, and audit logs', async (t) =
     ctx.store.close();
   });
 
-  const loginRes = await fetch(`${ctx.baseUrl}/api/auth/login`, {
+  const regRes = await fetch(`${ctx.baseUrl}/api/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'operator', password: 'eyerov2026' })
+    body: JSON.stringify({ username: 'test_ops_1', password: 'password123' })
   });
-  const { token } = await loginRes.json();
+  assert.equal(regRes.status, 201);
+  const { token } = await regRes.json();
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`
@@ -244,12 +245,13 @@ test('multi-tab WebSocket consistency and invalid WS token rejection', async (t)
     ctx.store.close();
   });
 
-  const loginRes = await fetch(`${ctx.baseUrl}/api/auth/login`, {
+  const regRes = await fetch(`${ctx.baseUrl}/api/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'operator', password: 'eyerov2026' })
+    body: JSON.stringify({ username: 'test_ops_1', password: 'password123' })
   });
-  const { token } = await loginRes.json();
+  assert.equal(regRes.status, 201);
+  const { token } = await regRes.json();
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`

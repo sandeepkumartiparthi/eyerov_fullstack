@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import {
   EQUIPMENT_STATUSES,
-  EQUIPMENT_TYPES,
   type EquipmentItem,
   type EquipmentStatus
 } from '../types';
@@ -10,6 +9,7 @@ import {
 interface EquipmentFormModalProps {
   open: boolean;
   editingItem: EquipmentItem | null;
+  existingTypes: string[];
   onClose: () => void;
   onSave: (payload: { name: string; type: string; status: EquipmentStatus }) => Promise<void>;
 }
@@ -17,12 +17,12 @@ interface EquipmentFormModalProps {
 export function EquipmentFormModal({
   open,
   editingItem,
+  existingTypes,
   onClose,
   onSave
 }: EquipmentFormModalProps) {
   const [name, setName] = useState('');
-  const [type, setType] = useState<string>(EQUIPMENT_TYPES[0]);
-  const [customType, setCustomType] = useState('');
+  const [type, setType] = useState('');
   const [status, setStatus] = useState<EquipmentStatus>('Available');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,19 +32,11 @@ export function EquipmentFormModal({
     setError(null);
     if (editingItem) {
       setName(editingItem.name);
-      const isKnownType = (EQUIPMENT_TYPES as readonly string[]).includes(editingItem.type);
-      if (isKnownType) {
-        setType(editingItem.type);
-        setCustomType('');
-      } else {
-        setType('Custom');
-        setCustomType(editingItem.type);
-      }
+      setType(editingItem.type);
       setStatus(editingItem.status);
     } else {
       setName('');
-      setType(EQUIPMENT_TYPES[0]);
-      setCustomType('');
+      setType('');
       setStatus('Available');
     }
   }, [open, editingItem]);
@@ -62,12 +54,11 @@ export function EquipmentFormModal({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const resolvedType = type === 'Custom' ? customType.trim() : type;
     if (!name.trim()) {
       setError('Equipment name is required');
       return;
     }
-    if (!resolvedType) {
+    if (!type.trim()) {
       setError('Equipment type is required');
       return;
     }
@@ -75,7 +66,7 @@ export function EquipmentFormModal({
     setSaving(true);
     setError(null);
     try {
-      await onSave({ name: name.trim(), type: resolvedType, status });
+      await onSave({ name: name.trim(), type: type.trim(), status });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save equipment');
@@ -114,7 +105,7 @@ export function EquipmentFormModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. EyeROV TUNA-03"
+              placeholder="Enter equipment name"
               maxLength={80}
               autoFocus
               required
@@ -124,14 +115,20 @@ export function EquipmentFormModal({
           <div className="field-row">
             <label className="field">
               <span>Type</span>
-              <select value={type} onChange={(e) => setType(e.target.value)}>
-                {EQUIPMENT_TYPES.map((itemType) => (
-                  <option key={itemType} value={itemType}>
-                    {itemType}
-                  </option>
+              <input
+                type="text"
+                list="equipment-types-list"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                placeholder="e.g. ROV, Sonar, Sensor"
+                maxLength={40}
+                required
+              />
+              <datalist id="equipment-types-list">
+                {existingTypes.map((itemType) => (
+                  <option key={itemType} value={itemType} />
                 ))}
-                <option value="Custom">Custom type</option>
-              </select>
+              </datalist>
             </label>
 
             <label className="field">
@@ -148,20 +145,6 @@ export function EquipmentFormModal({
               </select>
             </label>
           </div>
-
-          {type === 'Custom' && (
-            <label className="field">
-              <span>Custom type label</span>
-              <input
-                type="text"
-                value={customType}
-                onChange={(e) => setCustomType(e.target.value)}
-                placeholder="e.g. Winch, Beacon"
-                maxLength={40}
-                required
-              />
-            </label>
-          )}
 
           {error && (
             <div className="error-banner" role="alert">
