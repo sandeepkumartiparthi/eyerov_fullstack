@@ -1,0 +1,90 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm install
+
+      - name: Run server integration tests
+        working-directory: server
+        run: npm test
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm install
+
+      - name: Typecheck and build client
+        working-directory: client
+        run: npm run build
+
+  docker-cd:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: eyerov-equipment-tracker:${{ github.sha }}
+
+      - name: Smoke test container
+        run: |
+          docker run -d --name eyerov-smoke -p 4000:4000 -e JWT_SECRET=ci-smoke-secret eyerov-equipment-tracker:${{ github.sha }}
+          trap "docker rm -f eyerov-smoke" EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:4000/api/health; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://localhost:4000/api/health | grep -q '"status":"ok"'
+          curl -fsS http://localhost:4000/ | grep -q 'EyeROV Equipment Tracker'
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}

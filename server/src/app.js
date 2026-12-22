@@ -1,0 +1,43 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import cors from 'cors';
+import { config } from './config.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createEquipmentRouter } from './routes/equipment.js';
+
+export function createApp({ db, broadcast }) {
+  const app = express();
+
+  app.use(
+    cors({
+      origin: config.clientOrigin === '*' ? true : [config.clientOrigin, 'http://127.0.0.1:5173']
+    })
+  );
+  app.use(express.json({ limit: '256kb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  app.use('/api/auth', createAuthRouter(db));
+  app.use('/api/equipment', createEquipmentRouter(db, broadcast));
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint not found' });
+  });
+
+  if (fs.existsSync(config.publicDir)) {
+    app.use(express.static(config.publicDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(config.publicDir, 'index.html'));
+    });
+  }
+
+  app.use((err, _req, res, _next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  });
+
+  return app;
+}
