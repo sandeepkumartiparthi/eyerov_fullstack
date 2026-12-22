@@ -114,6 +114,12 @@ function createSupabaseStore() {
         if (msg.includes('already') || msg.includes('exists') || msg.includes('registered')) {
           throw new HttpError(409, 'An account with this email already exists');
         }
+        if (msg.includes('is invalid')) {
+          throw new HttpError(
+            400,
+            `${error.message}. Please use a real email address rather than a placeholder.`
+          );
+        }
         throw new HttpError(400, error.message);
       }
 
