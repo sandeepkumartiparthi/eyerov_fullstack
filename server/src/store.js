@@ -11,6 +11,17 @@ class HttpError extends Error {
   }
 }
 
+const PREDEFINED_EQUIPMENT = [
+  { name: 'EyeROV TUNA-01', type: 'ROV', status: 'Deployed' },
+  { name: 'EyeROV TUNA-02', type: 'ROV', status: 'Available' },
+  { name: 'Waterlinked DVL A50', type: 'Sensor', status: 'Deployed' },
+  { name: 'Blueprint Oculus M750d', type: 'Sonar', status: 'Available' },
+  { name: 'Subsea Low-Light Cam 4K', type: 'Camera', status: 'Deployed' },
+  { name: 'Kevlar Tether Reel 300m', type: 'Tether', status: 'Maintenance' },
+  { name: 'Topside Power Unit 48V', type: 'Power', status: 'Available' },
+  { name: '5-Function Grabber Arm', type: 'Tooling', status: 'Offline' }
+];
+
 function createSupabaseStore() {
   const authClient = createClient(config.supabaseUrl, config.supabaseAnonKey, {
     auth: { autoRefreshToken: false, persistSession: false }
@@ -158,6 +169,40 @@ function createSupabaseStore() {
 
       const { data, error } = await query;
       if (error) throw new Error(error.message);
+
+      if ((!data || data.length === 0) && !search && (!status || status === 'All') && (!type || type === 'All')) {
+        const client = dbFor(token);
+        const { count } = await client
+          .from('equipment_logs')
+          .select('id', { count: 'exact', head: true });
+
+        if (!count) {
+          const { data: inserted, error: seedError } = await client
+            .from('equipment')
+            .insert(
+              PREDEFINED_EQUIPMENT.map((item) => ({
+                ...item,
+                updated_by: 'system'
+              }))
+            )
+            .select('*');
+
+          if (!seedError && inserted?.length) {
+            await client.from('equipment_logs').insert(
+              inserted.map((row) => ({
+                equipment_id: row.id,
+                equipment_name: row.name,
+                action: 'created',
+                from_status: null,
+                to_status: row.status,
+                actor: 'system'
+              }))
+            );
+            return inserted;
+          }
+        }
+      }
+
       return data || [];
     },
 
