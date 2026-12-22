@@ -25,7 +25,11 @@ export function createApp({ store, broadcast }) {
   });
 
   app.get('/api/config', (_req, res) => {
-    res.json({ authMode: store.authMode });
+    res.json({
+      authMode: store.authMode,
+      supabaseUrl: store.authMode === 'supabase' ? config.supabaseUrl : null,
+      supabaseAnonKey: store.authMode === 'supabase' ? config.supabaseAnonKey : null
+    });
   });
 
   app.use('/api/auth', createAuthRouter(store));

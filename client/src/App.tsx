@@ -20,8 +20,10 @@ import {
   getStoredToken,
   setStoredToken,
   updateEquipment,
-  updateEquipmentStatus
+  updateEquipmentStatus,
+  type AppConfig
 } from './api';
+import { getBrowserSupabase } from './supabaseClient';
 import { EquipmentFormModal } from './components/EquipmentFormModal';
 import { LoginView } from './components/LoginView';
 import { useEquipmentSocket } from './hooks/useEquipmentSocket';
@@ -61,7 +63,11 @@ function statusClassName(status: EquipmentStatus): string {
 }
 
 export function App() {
-  const [authMode, setAuthMode] = useState<'supabase' | 'local'>('local');
+  const [appConfig, setAppConfig] = useState<AppConfig>({
+    authMode: 'local',
+    supabaseUrl: null,
+    supabaseAnonKey: null
+  });
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [user, setUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(true);
@@ -84,26 +90,40 @@ export function App() {
     setAuthChecking(true);
 
     fetchConfig()
-      .then((cfg) => {
-        if (!cancelled) setAuthMode(cfg.authMode);
-      })
-      .catch(() => {})
-      .then(() => {
-        if (!token) {
+      .then(async (cfg) => {
+        if (cancelled) return;
+        setAppConfig(cfg);
+
+        let activeToken = token;
+        if (!activeToken && cfg.authMode === 'supabase') {
+          const supabase = getBrowserSupabase(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          if (supabase) {
+            const { data } = await supabase.auth.getSession();
+            if (data.session?.access_token) {
+              activeToken = data.session.access_token;
+              setStoredToken(activeToken);
+              if (!cancelled) setToken(activeToken);
+              if (window.location.hash) {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+              }
+            }
+          }
+        }
+
+        if (!activeToken) {
           if (!cancelled) setUser(null);
           return;
         }
-        return fetchMe()
-          .then((res) => {
-            if (!cancelled) setUser(res.user);
-          })
-          .catch(() => {
-            if (!cancelled) {
-              setStoredToken(null);
-              setToken(null);
-              setUser(null);
-            }
-          });
+
+        const res = await fetchMe();
+        if (!cancelled) setUser(res.user);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStoredToken(null);
+          setToken(null);
+          setUser(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setAuthChecking(false);
@@ -203,7 +223,11 @@ export function App() {
     });
   }, [items, search, statusFilter, typeFilter]);
 
-  function handleLogout() {
+  async function handleLogout() {
+    const supabase = getBrowserSupabase(appConfig.supabaseUrl, appConfig.supabaseAnonKey);
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
     setStoredToken(null);
     setToken(null);
     setUser(null);
@@ -253,7 +277,7 @@ export function App() {
   if (!user) {
     return (
       <LoginView
-        authMode={authMode}
+        config={appConfig}
         onAuthenticated={(authedUser, nextToken) => {
           setUser(authedUser);
           setToken(nextToken);

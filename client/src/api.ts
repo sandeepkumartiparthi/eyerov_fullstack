@@ -35,8 +35,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+export interface AppConfig {
+  authMode: 'supabase' | 'local';
+  supabaseUrl: string | null;
+  supabaseAnonKey: string | null;
+}
+
 export function fetchConfig() {
-  return request<{ authMode: 'supabase' | 'local' }>('/api/config');
+  return request<AppConfig>('/api/config');
 }
 
 export function login(username: string, password: string) {
