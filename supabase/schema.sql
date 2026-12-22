@@ -24,6 +24,11 @@ create index if not exists idx_equipment_status on public.equipment(status);
 create index if not exists idx_equipment_type on public.equipment(type);
 create index if not exists idx_equipment_logs_created_at on public.equipment_logs(created_at desc);
 
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.equipment to authenticated;
+grant select, insert on table public.equipment_logs to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 alter table public.equipment enable row level security;
 alter table public.equipment_logs enable row level security;
 
