@@ -13,12 +13,19 @@ export function LoginView({ authMode, onAuthenticated }: LoginViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (mode === 'register' && password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -56,6 +63,7 @@ export function LoginView({ authMode, onAuthenticated }: LoginViewProps) {
             className={`auth-tab ${mode === 'login' ? 'is-active' : ''}`}
             onClick={() => {
               setMode('login');
+              setConfirmPassword('');
               setError(null);
             }}
           >
@@ -70,6 +78,7 @@ export function LoginView({ authMode, onAuthenticated }: LoginViewProps) {
               setMode('register');
               setUsername('');
               setPassword('');
+              setConfirmPassword('');
               setError(null);
             }}
           >
@@ -108,6 +117,24 @@ export function LoginView({ authMode, onAuthenticated }: LoginViewProps) {
               />
             </div>
           </label>
+
+          {mode === 'register' && (
+            <label className="field">
+              <span>Confirm password</span>
+              <div className="input-wrap">
+                <Lock size={16} />
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  autoComplete="new-password"
+                  minLength={6}
+                  required
+                />
+              </div>
+            </label>
+          )}
 
           {error && (
             <div className="error-banner" role="alert">
